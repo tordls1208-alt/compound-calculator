@@ -1,0 +1,772 @@
+<title>주식 복리 계산기</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper:      #eef2ee;
+    --surface:    #fbfdfa;
+    --surface-2:  #f3f6f2;
+    --ink:        #0f211b;
+    --ink-2:      #4a5850;
+    --muted:      #8a9690;
+    --line:       #dde4dc;
+    --line-strong:#c7d1c8;
+    --brand:      #123c34;
+    --brand-ink:  #f3f6f2;
+    --principal:  #c9722f;
+    --principal-strong: #a85a1f;
+    --profit:     #1baf7a;
+    --profit-strong: #14895f;
+    --focus:      #2a78d6;
+    --shadow: 0 1px 2px rgba(15,33,27,0.06), 0 8px 24px -12px rgba(15,33,27,0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --paper:      #0c1210;
+      --surface:    #121a17;
+      --surface-2:  #16201c;
+      --ink:        #eef3f0;
+      --ink-2:      #aebab3;
+      --muted:      #6d7d75;
+      --line:       #24302b;
+      --line-strong:#334038;
+      --brand:      #6fd8b8;
+      --brand-ink:  #0c1210;
+      --principal:  #e2854a;
+      --principal-strong: #f0a06c;
+      --profit:     #33c58f;
+      --profit-strong: #56d6a6;
+      --focus:      #6fb2f2;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px -14px rgba(0,0,0,0.55);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper:      #0c1210;
+    --surface:    #121a17;
+    --surface-2:  #16201c;
+    --ink:        #eef3f0;
+    --ink-2:      #aebab3;
+    --muted:      #6d7d75;
+    --line:       #24302b;
+    --line-strong:#334038;
+    --brand:      #6fd8b8;
+    --brand-ink:  #0c1210;
+    --principal:  #e2854a;
+    --principal-strong: #f0a06c;
+    --profit:     #33c58f;
+    --profit-strong: #56d6a6;
+    --focus:      #6fb2f2;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px -14px rgba(0,0,0,0.55);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Consolas", "Roboto Mono", monospace;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  header.top {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 2px 6px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--profit-strong);
+  }
+  h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .sub {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    max-width: 62ch;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+  }
+
+  /* ---------- input panel ---------- */
+  .panel {
+    position: sticky;
+    top: 16px;
+    padding: 18px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  @media (max-width: 860px) { .panel { position: static; } }
+
+  .panel h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .amount-input {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 0 10px;
+  }
+  .amount-input input {
+    border: 0;
+    background: transparent;
+    outline: none;
+    font-size: 15px;
+    padding: 9px 4px;
+    width: 100%;
+    color: var(--ink);
+    text-align: right;
+  }
+  .amount-input .unit {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  input[type="number"] {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 15px;
+    padding: 9px 10px;
+    width: 84px;
+    text-align: right;
+  }
+  input:focus-visible, .seg button:focus-visible, .range:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line-strong);
+    accent-color: var(--profit-strong);
+  }
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--profit-strong);
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--profit-strong);
+    cursor: pointer;
+  }
+  .range::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--profit-strong);
+    border: 2px solid var(--surface);
+    cursor: pointer;
+  }
+
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 3px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 4px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .seg button.active {
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+
+  .note {
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    line-height: 1.55;
+  }
+
+  /* ---------- results ---------- */
+  .results { display: flex; flex-direction: column; gap: 18px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 640px) { .stats { grid-template-columns: 1fr; } }
+
+  .stat {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stat .label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .stat .value {
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .stat.hero .value { color: var(--ink); }
+  .stat .delta {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .stat .delta.up { color: var(--profit-strong); }
+  .stat .swatch {
+    display: inline-block;
+    width: 9px; height: 9px;
+    border-radius: 2px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .chart-card { padding: 18px 18px 8px; }
+  .chart-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .chart-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+  .legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--ink-2); }
+  .legend .item { display: flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 10px; height: 10px; border-radius: 3px; }
+
+  .chart-wrap { position: relative; }
+  svg.chart { display: block; width: 100%; height: auto; overflow: visible; }
+  .gridline { stroke: var(--line); stroke-width: 1; }
+  .axis-text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  .band-principal { fill: var(--principal); opacity: 0.14; }
+  .band-profit { fill: var(--profit); opacity: 0.16; }
+  .line-principal { fill: none; stroke: var(--principal-strong); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .line-total { fill: none; stroke: var(--profit-strong); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .end-dot { stroke: var(--surface); stroke-width: 2; }
+  .crosshair { stroke: var(--line-strong); stroke-width: 1; }
+  .hover-dot { stroke: var(--surface); stroke-width: 2; }
+
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--brand);
+    color: var(--brand-ink);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    box-shadow: var(--shadow);
+    transform: translate(-50%, -110%);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+  }
+  @media (prefers-reduced-motion: reduce) { .tooltip { transition: none; } }
+  .tooltip.show { opacity: 1; }
+  .tooltip .t-year { font-weight: 700; margin-bottom: 4px; }
+  .tooltip .t-row { display: flex; justify-content: space-between; gap: 14px; }
+  .tooltip .t-row + .t-row { margin-top: 2px; }
+  .tooltip .t-dot { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; }
+
+  .table-card { padding: 4px 4px 4px; }
+  .table-card .thead-wrap { padding: 14px 18px 4px; }
+  .table-card h3 { margin: 0 0 2px; font-size: 15px; font-weight: 700; }
+  .table-scroll { overflow-x: auto; padding: 4px 4px 14px; }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; }
+  thead th {
+    position: sticky; top: 0;
+    background: var(--surface);
+    text-align: right;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  thead th:first-child, tbody td:first-child { text-align: left; }
+  tbody td {
+    text-align: right;
+    padding: 8px 14px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface-2); }
+  .profit-cell { color: var(--profit-strong); font-weight: 600; }
+</style>
+
+<div class="page">
+  <header class="top">
+    <span class="eyebrow">Compound Growth</span>
+    <h1>주식 복리 계산기</h1>
+    <p class="sub">초기 투자금과 매월 적립액이 복리로 불어나는 과정을 계산합니다. 값을 바꾸면 결과가 바로 갱신됩니다.</p>
+  </header>
+
+  <div class="layout">
+    <div class="card panel">
+      <div class="field">
+        <h2>투자 조건</h2>
+      </div>
+
+      <div class="field">
+        <label for="principalInput">초기 투자금</label>
+        <div class="field-row">
+          <div class="amount-input">
+            <input id="principalInput" class="num" type="text" inputmode="numeric" value="10,000,000" />
+            <span class="unit">원</span>
+          </div>
+        </div>
+        <input id="principalRange" class="range" type="range" min="0" max="500000000" step="500000" value="10000000" aria-label="초기 투자금 슬라이더" />
+      </div>
+
+      <div class="field">
+        <label for="monthlyInput">매월 적립액</label>
+        <div class="field-row">
+          <div class="amount-input">
+            <input id="monthlyInput" class="num" type="text" inputmode="numeric" value="500,000" />
+            <span class="unit">원</span>
+          </div>
+        </div>
+        <input id="monthlyRange" class="range" type="range" min="0" max="10000000" step="10000" value="500000" aria-label="매월 적립액 슬라이더" />
+      </div>
+
+      <div class="field">
+        <label for="rateInput">연 평균 수익률</label>
+        <div class="field-row">
+          <input id="rateRange" class="range" type="range" min="-10" max="30" step="0.5" value="8" style="flex:1" aria-label="연 평균 수익률 슬라이더" />
+          <input id="rateInput" class="num" type="number" min="-50" max="100" step="0.1" value="8" />
+          <span class="unit" style="color:var(--muted); font-size:13px;">%</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="yearsInput">투자 기간</label>
+        <div class="field-row">
+          <input id="yearsRange" class="range" type="range" min="1" max="40" step="1" value="20" style="flex:1" aria-label="투자 기간 슬라이더" />
+          <input id="yearsInput" class="num" type="number" min="1" max="60" step="1" value="20" />
+          <span class="unit" style="color:var(--muted); font-size:13px;">년</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>복리 주기</label>
+        <div class="seg" id="freqSeg" role="group" aria-label="복리 주기 선택">
+          <button type="button" data-n="12" class="active">매월</button>
+          <button type="button" data-n="4">분기</button>
+          <button type="button" data-n="1">매년</button>
+        </div>
+      </div>
+
+      <p class="note">모든 금액은 세전 기준이며, 각 복리 주기 말에 적립금이 납입되고 그 다음 주기부터 이자가 붙는 것으로 계산합니다. 실제 수익률은 시장 상황에 따라 달라질 수 있으므로 참고용으로만 활용하세요.</p>
+    </div>
+
+    <div class="results">
+      <div class="stats">
+        <div class="card stat hero">
+          <span class="label">최종 평가금액</span>
+          <span class="value num tabular" id="statFinal">0원</span>
+        </div>
+        <div class="card stat">
+          <span class="label"><span class="swatch" style="background:var(--principal-strong)"></span>총 납입원금</span>
+          <span class="value num tabular" id="statPrincipal">0원</span>
+        </div>
+        <div class="card stat">
+          <span class="label"><span class="swatch" style="background:var(--profit-strong)"></span>총 투자수익</span>
+          <span class="value num tabular" id="statProfit">0원</span>
+          <span class="delta up" id="statReturn">+0%</span>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-head">
+          <h3>자산 성장 추이</h3>
+          <div class="legend">
+            <span class="item"><span class="sw" style="background:var(--principal-strong)"></span>납입원금</span>
+            <span class="item"><span class="sw" style="background:var(--profit-strong)"></span>투자수익</span>
+          </div>
+        </div>
+        <div class="chart-wrap" id="chartWrap">
+          <svg class="chart" id="chartSvg" viewBox="0 0 760 320" preserveAspectRatio="none"></svg>
+          <div class="tooltip" id="tooltip"></div>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="thead-wrap">
+          <h3>연도별 상세</h3>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>연차</th>
+                <th>납입원금</th>
+                <th>평가금액</th>
+                <th>누적 수익</th>
+                <th>수익률</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var principalInput = document.getElementById("principalInput");
+  var monthlyInput = document.getElementById("monthlyInput");
+  var principalRange = document.getElementById("principalRange");
+  var monthlyRange = document.getElementById("monthlyRange");
+  var rateInput = document.getElementById("rateInput");
+  var rateRange = document.getElementById("rateRange");
+  var yearsInput = document.getElementById("yearsInput");
+  var yearsRange = document.getElementById("yearsRange");
+  var freqSeg = document.getElementById("freqSeg");
+  var periodsPerYear = 12;
+
+  function parseAmount(str) {
+    var n = parseInt(String(str).replace(/[^0-9-]/g, ""), 10);
+    return isNaN(n) ? 0 : Math.max(0, n);
+  }
+  function formatAmount(n) {
+    return Math.round(n).toLocaleString("ko-KR");
+  }
+  function formatKRW(n) {
+    var neg = n < 0;
+    n = Math.round(Math.abs(n));
+    var eok = Math.floor(n / 100000000);
+    var man = Math.floor((n % 100000000) / 10000);
+    var rest = n % 10000;
+    var parts = [];
+    if (eok > 0) parts.push(eok.toLocaleString("ko-KR") + "억");
+    if (man > 0) parts.push(man.toLocaleString("ko-KR") + "만");
+    if (parts.length === 0) parts.push(rest.toLocaleString("ko-KR"));
+    return (neg ? "-" : "") + parts.join(" ") + "원";
+  }
+
+  function bindAmountField(textEl, rangeEl) {
+    textEl.addEventListener("input", function () {
+      var caret = textEl.selectionStart;
+      var before = textEl.value.length;
+      var val = parseAmount(textEl.value);
+      textEl.value = formatAmount(val);
+      var after = textEl.value.length;
+      var pos = Math.max(0, caret + (after - before));
+      textEl.setSelectionRange(pos, pos);
+      rangeEl.value = Math.min(val, Number(rangeEl.max));
+      recalc();
+    });
+    rangeEl.addEventListener("input", function () {
+      textEl.value = formatAmount(Number(rangeEl.value));
+      recalc();
+    });
+  }
+  bindAmountField(principalInput, principalRange);
+  bindAmountField(monthlyInput, monthlyRange);
+
+  function bindPair(numberEl, rangeEl) {
+    numberEl.addEventListener("input", function () {
+      rangeEl.value = numberEl.value;
+      recalc();
+    });
+    rangeEl.addEventListener("input", function () {
+      numberEl.value = rangeEl.value;
+      recalc();
+    });
+  }
+  bindPair(rateInput, rateRange);
+  bindPair(yearsInput, yearsRange);
+
+  freqSeg.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-n]");
+    if (!btn) return;
+    Array.prototype.forEach.call(freqSeg.querySelectorAll("button"), function (b) {
+      b.classList.toggle("active", b === btn);
+    });
+    periodsPerYear = Number(btn.dataset.n);
+    recalc();
+  });
+
+  function calculate(P, monthly, ratePct, years, n) {
+    var i = (ratePct / 100) / n;
+    var contribPerPeriod = monthly * (12 / n);
+    var totalPeriods = years * n;
+    var balance = P;
+    var principal = P;
+    var yearly = [{ year: 0, principal: principal, balance: balance, profit: 0 }];
+    for (var p = 1; p <= totalPeriods; p++) {
+      balance = balance * (1 + i) + contribPerPeriod;
+      principal += contribPerPeriod;
+      if (p % n === 0) {
+        yearly.push({
+          year: p / n,
+          principal: principal,
+          balance: balance,
+          profit: balance - principal
+        });
+      }
+    }
+    return yearly;
+  }
+
+  var svgNS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("chartSvg");
+  var tooltip = document.getElementById("tooltip");
+  var chartWrap = document.getElementById("chartWrap");
+  var VB_W = 760, VB_H = 320;
+  var PAD = { top: 16, right: 12, bottom: 26, left: 78 };
+
+  function niceStep(maxVal) {
+    if (maxVal <= 0) return 1;
+    var rough = maxVal / 4;
+    var mag = Math.pow(10, Math.floor(Math.log10(rough)));
+    var norm = rough / mag;
+    var step;
+    if (norm < 1.5) step = 1;
+    else if (norm < 3) step = 2;
+    else if (norm < 7) step = 5;
+    else step = 10;
+    return step * mag;
+  }
+
+  function el(tag, attrs) {
+    var e = document.createElementNS(svgNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  var currentData = [];
+
+  function render(data) {
+    currentData = data;
+    svg.innerHTML = "";
+    var years = data.length - 1;
+    var maxVal = data[data.length - 1].balance;
+    var step = niceStep(maxVal);
+    var topTick = Math.ceil(maxVal / step) * step;
+    if (topTick <= 0) topTick = 1;
+
+    var innerW = VB_W - PAD.left - PAD.right;
+    var innerH = VB_H - PAD.top - PAD.bottom;
+
+    function x(idx) { return PAD.left + (idx / years) * innerW; }
+    function y(val) { return PAD.top + innerH - (val / topTick) * innerH; }
+
+    // gridlines + y labels
+    var ticks = 4;
+    for (var t = 0; t <= ticks; t++) {
+      var val = (topTick / ticks) * t;
+      var gy = y(val);
+      svg.appendChild(el("line", { x1: PAD.left, x2: VB_W - PAD.right, y1: gy, y2: gy, class: "gridline" }));
+      var label = el("text", { x: PAD.left - 10, y: gy + 4, class: "axis-text tabular", "text-anchor": "end" });
+      label.textContent = formatKRW(val);
+      svg.appendChild(label);
+    }
+
+    // x labels
+    var xTickCount = Math.min(years, 6);
+    for (var xt = 0; xt <= xTickCount; xt++) {
+      var yrIdx = Math.round((xt / xTickCount) * years);
+      var lx = x(yrIdx);
+      var lbl = el("text", { x: lx, y: VB_H - PAD.bottom + 18, class: "axis-text tabular", "text-anchor": xt === 0 ? "start" : (xt === xTickCount ? "end" : "middle") });
+      lbl.textContent = yrIdx + "년";
+      svg.appendChild(lbl);
+    }
+
+    // area: principal band (baseline 0 -> principal)
+    var basePts = data.map(function (d, idx) { return x(idx) + "," + y(0); });
+    var principalTopPts = data.map(function (d, idx) { return x(idx) + "," + y(d.principal); });
+    var principalArea = "M" + basePts[0] + " L" + principalTopPts.join(" L") + " L" + basePts[basePts.length - 1] + " Z";
+    svg.appendChild(el("path", { d: principalArea, class: "band-principal" }));
+
+    // area: profit band (principal -> balance)
+    var balanceTopPts = data.map(function (d, idx) { return x(idx) + "," + y(d.balance); });
+    var principalTopRev = principalTopPts.slice().reverse();
+    var profitArea = "M" + balanceTopPts.join(" L") + " L" + principalTopRev.join(" L") + " Z";
+    svg.appendChild(el("path", { d: profitArea, class: "band-profit" }));
+
+    // lines
+    svg.appendChild(el("path", { d: "M" + principalTopPts.join(" L"), class: "line-principal" }));
+    svg.appendChild(el("path", { d: "M" + balanceTopPts.join(" L"), class: "line-total" }));
+
+    // end dots
+    var lastIdx = data.length - 1;
+    svg.appendChild(el("circle", { cx: x(lastIdx), cy: y(data[lastIdx].principal), r: 4.5, fill: "var(--principal-strong)", class: "end-dot" }));
+    svg.appendChild(el("circle", { cx: x(lastIdx), cy: y(data[lastIdx].balance), r: 4.5, fill: "var(--profit-strong)", class: "end-dot" }));
+
+    // hover layer
+    var crosshair = el("line", { x1: 0, x2: 0, y1: PAD.top, y2: VB_H - PAD.bottom, class: "crosshair", visibility: "hidden" });
+    var hoverPrincipal = el("circle", { r: 4.5, fill: "var(--principal-strong)", class: "hover-dot", visibility: "hidden" });
+    var hoverBalance = el("circle", { r: 4.5, fill: "var(--profit-strong)", class: "hover-dot", visibility: "hidden" });
+    svg.appendChild(crosshair);
+    svg.appendChild(hoverPrincipal);
+    svg.appendChild(hoverBalance);
+
+    var overlay = el("rect", { x: PAD.left, y: PAD.top, width: innerW, height: innerH, fill: "transparent", style: "cursor:crosshair" });
+    svg.appendChild(overlay);
+
+    function pointFromEvent(evt) {
+      var rect = svg.getBoundingClientRect();
+      var clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      var relX = (clientX - rect.left) / rect.width * VB_W;
+      var idx = Math.round(((relX - PAD.left) / innerW) * years);
+      idx = Math.max(0, Math.min(years, idx));
+      return idx;
+    }
+
+    function showTooltip(idx) {
+      var d = data[idx];
+      var px = x(idx);
+      crosshair.setAttribute("x1", px);
+      crosshair.setAttribute("x2", px);
+      crosshair.setAttribute("visibility", "visible");
+      hoverPrincipal.setAttribute("cx", px);
+      hoverPrincipal.setAttribute("cy", y(d.principal));
+      hoverPrincipal.setAttribute("visibility", "visible");
+      hoverBalance.setAttribute("cx", px);
+      hoverBalance.setAttribute("cy", y(d.balance));
+      hoverBalance.setAttribute("visibility", "visible");
+
+      tooltip.innerHTML =
+        '<div class="t-year">' + d.year + '년차</div>' +
+        '<div class="t-row"><span><span class="t-dot" style="background:var(--principal-strong)"></span>납입원금</span><span class="num tabular">' + formatKRW(d.principal) + '</span></div>' +
+        '<div class="t-row"><span><span class="t-dot" style="background:var(--profit-strong)"></span>투자수익</span><span class="num tabular">' + formatKRW(d.profit) + '</span></div>' +
+        '<div class="t-row"><span>평가금액</span><span class="num tabular">' + formatKRW(d.balance) + '</span></div>';
+
+      var pct = (px / VB_W) * 100;
+      tooltip.style.left = pct + "%";
+      tooltip.style.top = ((y(d.balance) / VB_H) * 100) + "%";
+      tooltip.classList.add("show");
+    }
+    function hideTooltip() {
+      crosshair.setAttribute("visibility", "hidden");
+      hoverPrincipal.setAttribute("visibility", "hidden");
+      hoverBalance.setAttribute("visibility", "hidden");
+      tooltip.classList.remove("show");
+    }
+
+    overlay.addEventListener("mousemove", function (evt) { showTooltip(pointFromEvent(evt)); });
+    overlay.addEventListener("mouseleave", hideTooltip);
+    overlay.addEventListener("touchstart", function (evt) { showTooltip(pointFromEvent(evt)); }, { passive: true });
+    overlay.addEventListener("touchmove", function (evt) { showTooltip(pointFromEvent(evt)); }, { passive: true });
+    overlay.addEventListener("touchend", hideTooltip);
+  }
+
+  var tableBody = document.getElementById("tableBody");
+  function renderTable(data) {
+    var rows = data.slice(1).map(function (d) {
+      var pct = d.principal > 0 ? (d.profit / d.principal) * 100 : 0;
+      return "<tr>" +
+        "<td>" + d.year + "년</td>" +
+        '<td class="num tabular">' + formatAmount(d.principal) + "원</td>" +
+        '<td class="num tabular">' + formatAmount(d.balance) + "원</td>" +
+        '<td class="num tabular profit-cell">+' + formatAmount(d.profit) + "원</td>" +
+        '<td class="num tabular profit-cell">+' + pct.toFixed(1) + "%</td>" +
+        "</tr>";
+    });
+    tableBody.innerHTML = rows.join("");
+  }
+
+  function recalc() {
+    var P = parseAmount(principalInput.value);
+    var monthly = parseAmount(monthlyInput.value);
+    var rate = Number(rateInput.value) || 0;
+    var years = Math.max(1, Number(yearsInput.value) || 1);
+
+    var data = calculate(P, monthly, rate, years, periodsPerYear);
+    var last = data[data.length - 1];
+    var pct = last.principal > 0 ? (last.profit / last.principal) * 100 : 0;
+
+    document.getElementById("statFinal").textContent = formatKRW(last.balance);
+    document.getElementById("statPrincipal").textContent = formatKRW(last.principal);
+    document.getElementById("statProfit").textContent = formatKRW(last.profit);
+    document.getElementById("statReturn").textContent = (pct >= 0 ? "+" : "") + pct.toFixed(1) + "%";
+    document.getElementById("statReturn").classList.toggle("up", pct >= 0);
+
+    render(data);
+    renderTable(data);
+  }
+
+  recalc();
+  window.addEventListener("resize", function () { render(currentData); });
+})();
+</script>
